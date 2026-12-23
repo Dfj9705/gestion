@@ -14,6 +14,7 @@ class Reporte
         $hasta = $d['hasta'] ?? today()->toDateString();
         $tipos = ['Balance general', 'Resultados', 'Comprobación', 'Diario', 'Mayor', 'Caja', 'Bancos', 'Flujo de efectivo', 'Cambios en patrimonio'];
         $tipo = $d['tipo'] ?? $tipos[0];
+        abort_unless(in_array($tipo, $tipos, true), 422);
         $cuentas = Cuenta::orderBy('codigo')->get()->keyBy('id');
         $rows = [];
         $tot = [];

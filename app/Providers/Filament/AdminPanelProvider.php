@@ -25,6 +25,9 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->globalSearch(\App\Filament\BusquedaGlobal::class)
+            ->globalSearchKeyBindings(['ctrl+k', 'command+k'])
+            ->globalSearchFieldKeyBindingSuffix()
             ->login()->profile()->brandName('Gestión')
             ->colors([
                 'primary' => Color::Teal,

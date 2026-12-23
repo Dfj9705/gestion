@@ -9,6 +9,8 @@ Route::get('/', function () {
     return view('welcome');
 });
 Route::middleware('auth')->group(function () {
+    Route::get('/reportes/pdf', \App\Http\Controllers\ReportePdfController::class)->name('reportes.pdf');
+
     Route::get('/reportes', function () {
         abort_unless(auth()->user()->permite('reportes.ver'), 403);
 
