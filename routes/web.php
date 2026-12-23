@@ -29,6 +29,16 @@ Route::middleware('auth')->group(function () {
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Content-Disposition' => $modo.'; filename="Factura-'.$venta->uuid.'.pdf"']);
     });
+    Route::get('/factura/{venta}/termica', function (Venta $venta) {
+        abort_unless(auth()->user()->permite('ventas.ver'), 403);
+        abort_unless($venta->uuid && $venta->xml, 404);
+
+        return response(app(FacturaPdf::class)->generar($venta, termica: true), 200, [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
+            'Content-Disposition' => 'inline; filename="Factura-80mm-'.$venta->uuid.'.pdf"',
+        ]);
+    });
     Route::get('/pdf/{venta}', function (Venta $venta) {
         abort_unless(auth()->user()->permite('ventas.ver'), 403);
         abort_unless($venta->uuid && $venta->fel_pdf, 404);

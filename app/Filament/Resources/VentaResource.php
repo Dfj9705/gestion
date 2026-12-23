@@ -72,14 +72,11 @@ class VentaResource extends \Filament\Resources\Resource
         })])->actions([Action::make('abonar')->visible(fn ($record) => auth()->user()->permite('ventas.cobrar') && $record->admiteCobros())->form([T::make('abono')->visible(fn () => auth()->user()->permite('ventas.cobrar'))->label('Abono (Q)')->numeric()->step(.01)->minValue(0)->maxValue(9999999)->default(0)->required(), S::make('cuenta_id')->visible(fn () => auth()->user()->permite('ventas.cobrar'))->label('Destino')->options(fn () => Cuenta::where('codigo', '100')->orWhere('tipo', 'Banco')->pluck('nombre', 'id'))->default(fn () => Cuenta::where('codigo', '100')->value('id'))->required(), T::make('referencia')->visible(fn () => auth()->user()->permite('ventas.cobrar'))->maxLength(120)])->action(fn ($record, $data) => Libro::cobrar($record->id, $data)), Action::make('ticket')->url(fn ($record) => url("admin/comprobante/$record->id"))->openUrlInNewTab(), Action::make('FEL')->label('FEL')->icon('heroicon-o-document-check')
             ->visible(fn ($record) => CertificarVenta::disponible($record))
             ->requiresConfirmation()->modalHeading(fn ($record) => 'Certificar venta #'.$record->id)
-            ->modalDescription(function ($record) {
-                $r = $record->receptor;
-
-                return 'Receptor: '.($r['nombre'] ?? 'Sin nombre').' · NIT: '.($r['nit'] ?? 'Sin NIT').' · Dirección: '.($r['direccion'] ?? 'Sin dirección').' · Total Q '.number_format($record->total / 100, 2).'. '.(EntornoFel::real() ? 'Se emitirá la factura con las credenciales reales de Tekra.' : 'Tekra recibirá estos datos por HTTP sin cifrar. Usa únicamente datos ficticios.');
-            })
+            ->modalDescription(fn ($record) => CertificarVenta::confirmacion($record))
             ->modalSubmitActionLabel('Confirmar y enviar a Tekra')
             ->action(fn ($record) => app(CertificarVenta::class)->certificar($record)),
             Action::make('factura')->label('Factura PDF')->icon('heroicon-o-document-text')->visible(fn ($record) => filled($record->uuid) && filled($record->xml))->url(fn ($record) => url("factura/$record->id"))->openUrlInNewTab(),
+            Action::make('termica')->label('Térmica 80 mm')->icon('heroicon-o-printer')->visible(fn ($record) => filled($record->uuid) && filled($record->xml))->url(fn ($record) => url("factura/$record->id/termica"))->openUrlInNewTab(),
             Action::make('pdfFel')->label('PDF Tekra')->icon('heroicon-o-document')->visible(fn ($record) => $record->uuid && $record->fel_pdf)->url(fn ($record) => url("pdf/$record->id?ver=1"))->openUrlInNewTab(),
             Action::make('xmlFel')->label('XML')->icon('heroicon-o-arrow-down-tray')->visible(fn ($record) => filled($record->uuid))->url(fn ($record) => url("xml/$record->id")),
             Action::make('anular')->label('Anular')->color('danger')->icon('heroicon-o-x-circle')

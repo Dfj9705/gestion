@@ -21,6 +21,13 @@ class CertificarVenta extends TekraDemo
         return self::permitido() && ! $v->uuid && in_array($v->estado, self::DISPONIBLES, true);
     }
 
+    public static function confirmacion(Venta $record): string
+    {
+        $r = $record->receptor;
+
+        return 'Receptor: '.($r['nombre'] ?? 'Sin nombre').' · NIT: '.($r['nit'] ?? 'Sin NIT').' · Dirección: '.($r['direccion'] ?? 'Sin dirección').' · Total Q '.number_format($record->total / 100, 2).'. '.(EntornoFel::real() ? 'Se emitirá la factura con las credenciales reales de Tekra.' : 'Tekra recibirá estos datos por HTTP sin cifrar. Usa únicamente datos ficticios.');
+    }
+
     public function certificar(Venta $venta): void
     {
         abort_unless(self::permitido(), 403);

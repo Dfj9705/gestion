@@ -57,6 +57,33 @@ class FelVentaTest extends TestCase
         return [$v, $mock];
     }
 
+    public function test_comprobante_emite_una_vez_y_ofrece_termica(): void
+    {
+        [$v, $mock] = $this->preparar();
+        $this->get("/factura/$v->id/termica")->assertNotFound();
+        Livewire::test(\App\Filament\Pages\Comprobante::class, ['venta' => $v->id])
+            ->assertActionVisible('emitir')->assertActionHidden('termica')
+            ->callAction('emitir')->assertHasNoActionErrors()
+            ->assertActionHidden('emitir')->assertActionVisible('termica');
+        $this->assertSame(1, $mock->calls);
+        $this->get("/factura/$v->id/termica")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_comprobante_restringe_emision_y_lectura(): void
+    {
+        [$v, $mock] = $this->preparar();
+        $usuario = auth()->user();
+        $rol = \App\Models\Role::create(['nombre' => 'Consulta de comprobantes', 'permisos' => ['ventas.ver']]);
+        $usuario->update(['role_id' => $rol->id]);
+        $usuario->refresh();
+        Livewire::test(\App\Filament\Pages\Comprobante::class, ['venta' => $v->id])
+            ->assertActionHidden('emitir');
+        $this->assertSame(0, $mock->calls);
+        $rol->update(['permisos' => []]);
+        $usuario->refresh();
+        $this->get("/factura/$v->id/termica")->assertForbidden();
+    }
+
     public function test_fel()
     {
         [$v,$mock] = $this->preparar();
