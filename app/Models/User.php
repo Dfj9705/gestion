@@ -49,7 +49,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return app()->environment(['local', 'testing']) && $this->activo && $this->role !== null;
+        return app()->environment(['local', 'testing', 'production']) && $this->activo && $this->role !== null;
     }
 
     /**

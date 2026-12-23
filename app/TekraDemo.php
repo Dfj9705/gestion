@@ -11,7 +11,7 @@ class TekraDemo
 
     public static function permitido(): bool
     {
-        return app()->environment(['local', 'testing']) && config('tekra_demo.ambiente') === 'desarrollo' && auth()->user()?->permite('ventas.fel');
+        return EntornoFel::sandbox() && auth()->user()?->permite('ventas.fel');
     }
 
     protected function enviar(array $cfg, array $request): object
@@ -36,7 +36,7 @@ class TekraDemo
                 throw $fault;
             }
             $res = new \stdClass;
-            foreach (['ResultadoCertificacion', 'DocumentoCertificado', 'RepresentacionGrafica', 'NumeroAutorizacion'] as $key) {
+            foreach (['ResultadoCertificacion', 'DocumentoCertificado', 'RepresentacionGrafica', 'CodigoQR', 'NumeroAutorizacion'] as $key) {
                 $res->$key = (string) ($body->xpath('./*[local-name()="'.$key.'"]')[0] ?? '');
             }
         }

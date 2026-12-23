@@ -22,7 +22,7 @@
                     </dte:DireccionReceptor>
                 </dte:Receptor>
                 <dte:Frases>
-                    <dte:Frase TipoFrase="1" CodigoEscenario="1" />
+                    <dte:Frase TipoFrase="{{ $e['tipo_frase'] ?? '1' }}" CodigoEscenario="{{ $e['escenario'] ?? '1' }}" />
                 </dte:Frases>
                 <dte:Items>
 @php($tax=0)
@@ -58,4 +58,3 @@
        </dte:Adenda>
     </dte:SAT>
 </dte:GTDocumento>
-

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\CertificarVenta;
+use App\CodigoFactura;
 use App\Filament\Resources\ListaVenta;
 use App\Models\Cliente;
 use App\Models\Producto;
@@ -10,6 +11,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Mpdf\QrCode\Output\Png;
+use Mpdf\QrCode\QrCode;
 use Tests\TestCase;
 
 class FelVentaTest extends TestCase
@@ -46,7 +49,7 @@ class FelVentaTest extends TestCase
                 $xml = (string) simplexml_load_string($request['Documento']->enc_value);
                 $xml = str_replace('</dte:DTE>', "<dte:Certificacion><dte:NumeroAutorizacion>$uuid</dte:NumeroAutorizacion></dte:Certificacion></dte:DTE>", $xml);
 
-                return (object) ['ResultadoCertificacion' => '{"error":0}', 'DocumentoCertificado' => $xml, 'NumeroAutorizacion' => $uuid, 'RepresentacionGrafica' => $this->mode === 'sinpdf' ? '' : base64_encode("%PDF-1.4\n%%EOF")];
+                return (object) ['ResultadoCertificacion' => '{"error":0}', 'DocumentoCertificado' => $xml, 'NumeroAutorizacion' => $uuid, 'CodigoQR' => base64_encode((new Png)->output(new QrCode('FEL-'.$uuid), 240, [255, 255, 255], [0, 0, 0])), 'RepresentacionGrafica' => $this->mode === 'sinpdf' ? '' : base64_encode("%PDF-1.4\n%%EOF")];
             }
         };
         app()->instance(CertificarVenta::class, $mock);
@@ -61,6 +64,9 @@ class FelVentaTest extends TestCase
         $v->refresh();
         $this->assertTrue((bool) $v->fel_pdf);
         $this->assertNull($v->fel_aviso);
+        $this->assertSame('sandbox', $v->fel_origen);
+        $this->assertNotEmpty($v->fel_qr);
+        $this->assertSame(base64_decode($v->fel_qr), CodigoFactura::png($v));
         $this->assertSame('SI', $mock->solicitud['Autenticacion']['pn_retornar_pdf']);
         $this->assertStringContainsString('NombreReceptor="PRIVADO"', $v->xml);
         $this->assertStringContainsString('>PRIVADA<', $v->xml);

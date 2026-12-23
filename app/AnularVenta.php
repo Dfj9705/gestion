@@ -12,8 +12,7 @@ class AnularVenta
 {
     public static function disponible(Venta $v): bool
     {
-        return auth()->user()?->permite('ventas.anular') && app()->environment(['local', 'testing'])
-        && config('tekra_demo.ambiente') === 'desarrollo' && Str::isUuid($v->uuid ?? '') && $v->xml
+        return auth()->user()?->permite('ventas.anular') && EntornoFel::coincide($v) && Str::isUuid($v->uuid ?? '') && $v->xml
         && in_array($v->estado, ['Certificada', 'Certificada en pruebas'], true);
     }
 
@@ -22,12 +21,12 @@ class AnularVenta
         abort_unless(auth()->user()?->permite('ventas.anular'), 403);
         $motivo = trim(preg_replace("/\s+/u", ' ', $motivo));
         Libro::validar($motivo !== '' && mb_strlen($motivo) <= 255 && ! preg_match('/[\x00-\x1f]/', $motivo), 'Indica el motivo de anulación en una línea de hasta 255 caracteres.');
-        $cfg = config('tekra_demo');
-        Libro::validar($cfg['url'] === TekraDemo::URL && $cfg['wsdl'] === TekraDemo::URL.'?wsdl' && ! collect($cfg)->contains(fn ($x) => blank($x)), 'Revisa la configuración de Tekra.');
-        $a = DB::transaction(function () use ($venta, $motivo) {
+        $cfg = EntornoFel::conexion();
+        $a = DB::transaction(function () use ($venta, $motivo, $cfg) {
             $v = Venta::lockForUpdate()->findOrFail($venta->id);
             Libro::validar(self::disponible($v), 'La factura ya está anulada, en revisión o no está certificada.');
             $xml = $this->documento($v, $motivo);
+            EntornoFel::validarEmisor($v->xml, $cfg);
             RevertirVenta::originales($v);
             $a = Anulacion::create(['venta_id' => $v->id, 'user_id' => auth()->id(), 'estado' => 'pendiente', 'motivo' => $motivo, 'solicitud' => $xml, 'estado_anterior' => $v->estado]);
             $v->update(['estado' => Venta::REVISION, 'fel_aviso' => 'Confirma el resultado con Tekra antes de repetir cualquier operación.']);
@@ -61,9 +60,11 @@ class AnularVenta
             if ((filled($r->EstadoDocumento ?? null) && ! in_array(strtoupper(trim($r->EstadoDocumento)), ['ANULADO', 'ANULADA'], true)) || ! $this->corresponde($xml, $a->solicitud)) {
                 throw new \RuntimeException;
             }
-            DB::transaction(function () use ($a, $xml) {
+            $bin = base64_decode((string) ($r->RepresentacionGrafica ?? ''), true);
+            $pdf = ($bin && str_starts_with($bin, '%PDF-') && str_contains(substr($bin, -1024), '%%EOF')) ? base64_encode($bin) : null;
+            DB::transaction(function () use ($a, $xml, $pdf) {
                 $v = Venta::lockForUpdate()->findOrFail($a->venta_id);
-                $a->update(['estado' => 'confirmada', 'respuesta' => $xml, 'confirmada_at' => now()]);
+                $a->update(['pdf_tekra' => $pdf, 'estado' => 'confirmada', 'respuesta' => $xml, 'confirmada_at' => now()]);
                 $v->update(['estado' => Venta::CONFIRMADA, 'fel_aviso' => 'Tekra confirmó la anulación. Falta aplicar la reversión local.']);
             });
         } catch (\Throwable) {
@@ -149,7 +150,7 @@ class AnularVenta
             set_time_limit(120);
         }
         $soap = new \SoapClient($cfg['wsdl'], ['trace' => true, 'location' => $cfg['url'], 'cache_wsdl' => WSDL_CACHE_NONE, 'connection_timeout' => 10, 'stream_context' => stream_context_create(['http' => ['follow_location' => 0, 'timeout' => 90]])]);
-        $auth = ['pn_firmar_emisor' => 'SI', 'pn_retornar_pdf' => 'NO'];
+        $auth = ['pn_firmar_emisor' => 'SI', 'pn_retornar_pdf' => 'SI'];
         foreach (['usuario', 'clave', 'cliente', 'contrato'] as $k) {
             $auth['pn_'.$k] = $cfg[$k];
         }
@@ -167,7 +168,7 @@ class AnularVenta
                 throw $e;
             }
             $r = new \stdClass;
-            foreach (['ResultadoAnulacion', 'AnulacionCertificada', 'EstadoDocumento'] as $k) {
+            foreach (['ResultadoAnulacion', 'AnulacionCertificada', 'RepresentacionGrafica', 'EstadoDocumento'] as $k) {
                 $r->$k = (string) ($b->xpath('./*[local-name()="'.$k.'"]')[0] ?? '');
             }
         }

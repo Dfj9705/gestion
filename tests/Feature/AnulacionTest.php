@@ -66,7 +66,7 @@ class AnulacionTest extends TestCase
                 $xml = str_replace('</dte:AnulacionDTE>', '<dte:Certificacion><dte:FechaHoraCertificacion>2026-12-23T12:00:00-06:00</dte:FechaHoraCertificacion></dte:Certificacion></dte:AnulacionDTE>', $xml);
                 $this->xml = $xml;
 
-                return (object) ['ResultadoAnulacion' => '{"error":0}', 'AnulacionCertificada' => $xml];
+                return (object) ['ResultadoAnulacion' => '{"error":0}', 'AnulacionCertificada' => $xml, 'RepresentacionGrafica' => base64_encode("%PDF-1.4\n%%EOF")];
             }
         };
         app()->instance(AnularVenta::class, $mock);
@@ -122,6 +122,14 @@ class AnulacionTest extends TestCase
         $this->assertEquals(6, $p->fresh()->stock);
         $this->assertSame(1, $s->veces);
         $this->get('/anulacion/1/xml')->assertOk()->assertContent($s->xml);
+        $pdf = $this->get('/anulacion/1/pdf?descargar=1')->assertOk()->assertDownload("Anulacion-pdf-$v->uuid.pdf");
+        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+        $this->get('/anulacion/1/original')->assertOk()->assertContent("%PDF-1.4\n%%EOF");
+        $this->flushSession();
+        $this->actingAs(User::factory()->create(['role_id' => 3]));
+        $this->get('/anulacion/1/pdf')->assertForbidden();
+        $this->flushSession();
+        $this->actingAs(User::factory()->create(['role_id' => 1]));
         $this->get('/admin/ventas/1')->assertOk()->assertSee('Error & duplicidad');
         $this->get('/admin/comprobante/1')->assertOk()->assertSee('FACTURA ANULADA');
         $this->get('/admin')->assertOk()->assertSee('Sin ventas registradas hoy.');
@@ -173,6 +181,6 @@ class AnulacionTest extends TestCase
         Livewire::test(ListaVenta::class)->assertTableActionHidden('anular', $v);
         $this->assertSame(0, $s->veces);
         $this->expectException(HttpException::class);
-        $s->solicitar($v,'Error');
+        $s->solicitar($v, 'Error');
     }
 }

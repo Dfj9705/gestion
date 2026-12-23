@@ -3,10 +3,12 @@
 <x-filament::section><div class="space-y-4">
 <h1 class="text-xl font-bold">Venta #{{ $venta->id }}</h1>
 @if($venta->anulacion?->confirmada_at)
+<x-filament::button tag="a" href="/anulacion/{{ $venta->id }}/pdf?descargar=1">Descargar PDF de anulación</x-filament::button>
+@if($venta->anulacion->pdf_tekra)<x-filament::button tag="a" href="/anulacion/{{ $venta->id }}/original" target="_blank">Ver anulación de Tekra</x-filament::button>@endif
 <div class="text-lg font-bold">FACTURA ANULADA</div><p>Motivo de anulación · {{ $venta->anulacion->motivo }}</p>
 <x-filament::button tag="a" href="/anulacion/{{ $venta->id }}/xml">Descargar XML de anulación</x-filament::button>
 @endif
-<p>Comprobante interno · Sin validez fiscal · {{ $venta->created_at }}</p>
+<p>Comprobante interno · {{ $venta->created_at }}</p>
 {{ $venta->receptor['nombre'] }} · NIT {{ $venta->receptor['nit'] }} · {{ $venta->receptor['direccion'] }}
 <div style="overflow:auto"><table class="ledger"><tr><th>Producto</th><th>Unidades</th><th>Precio Q</th><th>Total Q</th></tr>
 @foreach($venta->detalles as $d)<tr><td>{{ $d->descripcion }}</td><td>{{ $d->cantidad }}</td><td>{{ number_format($d->precio/100,2) }}</td><td>{{ number_format($d->importe/100,2) }}</td></tr>@endforeach</table></div>

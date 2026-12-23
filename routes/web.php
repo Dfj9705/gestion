@@ -35,6 +35,19 @@ Route::middleware('auth')->group(function () {
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Content-Disposition' => (request()->boolean('ver') ? 'inline' : 'attachment').'; filename="Tekra-'.$venta->uuid.'.pdf"']);
     });
+    Route::get('/anulacion/{venta}/{tipo}', function (Venta $venta, string $tipo) {
+        abort_unless(auth()->user()->permite('ventas.ver'), 403);
+        abort_unless($venta->uuid && $venta->anulacion?->confirmada_at && $venta->anulacion->respuesta, 404);
+        if ($tipo === 'original') {
+            $pdf = base64_decode($venta->anulacion->pdf_tekra ?? '', true);
+            abort_unless($pdf && str_starts_with($pdf, '%PDF-'), 404);
+        } else {
+            $pdf = app(FacturaPdf::class)->generar($venta, true);
+        }
+        $modo = request()->boolean('descargar') ? 'attachment' : 'inline';
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Content-Disposition' => $modo.'; filename="Anulacion-'.$tipo.'-'.$venta->uuid.'.pdf"']);
+    })->whereIn('tipo', ['pdf', 'original']);
     Route::get('/anulacion/{venta}/xml', function (Venta $venta) {
         abort_unless(auth()->user()->permite('ventas.ver'), 403);
         abort_unless($venta->anulacion?->respuesta && $venta->anulacion->confirmada_at, 404);

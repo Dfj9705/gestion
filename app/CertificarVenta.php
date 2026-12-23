@@ -11,6 +11,11 @@ class CertificarVenta extends TekraDemo
 {
     public const DISPONIBLES = ['Pendiente', 'XML local', 'Rechazada en pruebas', 'Rechazada'];
 
+    public static function permitido(): bool
+    {
+        return (EntornoFel::sandbox() || EntornoFel::real()) && auth()->user()?->permite('ventas.fel');
+    }
+
     public static function disponible(Venta $v): bool
     {
         return self::permitido() && ! $v->uuid && in_array($v->estado, self::DISPONIBLES, true);
@@ -23,13 +28,12 @@ class CertificarVenta extends TekraDemo
         if (! self::disponible($v)) {
             return;
         }
-        $c = config('tekra_demo');
-        Libro::validar($c['url'] === self::URL && $c['wsdl'] === self::URL.'?wsdl' && ! collect($c)->contains(fn ($v) => blank($v)) && filter_var($c['ip'], FILTER_VALIDATE_IP), 'Verifica la configuración de Tekra.');
+        $c = EntornoFel::conexion();
         Libro::validar($v->total > 0 && $v->detalles->sum('importe') == $v->total, 'Los importes del detalle no coinciden con la venta.');
-        $prefijo = 'GT'.strtoupper(Str::random(16));
+        $prefijo = ($c['prefijo'] ?? 'GT').strtoupper(Str::random(16));
         $id = $prefijo.'-'.$v->id;
         $xml = $this->factura($v, $prefijo);
-        $auth = ['pn_id_origen' => 'Gestion Demo', 'pn_ip_origen' => $c['ip'], 'pn_firmar_emisor' => 'SI', 'pn_validar_identificador' => 'SI', 'pn_retornar_pdf' => 'SI'];
+        $auth = ['pn_id_origen' => $c['origen'] ?? 'Gestion', 'pn_ip_origen' => $c['ip'], 'pn_firmar_emisor' => 'SI', 'pn_validar_identificador' => 'SI', 'pn_retornar_pdf' => 'SI'];
         foreach (['usuario', 'clave', 'cliente', 'contrato'] as $k) {
             $auth['pn_'.$k] = $c[$k];
         }
@@ -58,20 +62,22 @@ class CertificarVenta extends TekraDemo
                 return;
             }
             [$uuid,$signed] = $this->leerXml($res, $v, $id);
+            EntornoFel::validarEmisor($signed, $c);
+            $qr = CodigoFactura::imagen($res->CodigoQR ?? null);
             $pdf = base64_decode((string) ($res->RepresentacionGrafica ?? ''), true);
             $valido = $pdf !== false && str_starts_with($pdf, '%PDF-') && str_contains(substr($pdf, -1024), '%%EOF');
-            DB::transaction(function () use ($uuid, $signed, $v, $valido, $pdf, $id) {
+            DB::transaction(function () use ($uuid, $signed, $v, $valido, $pdf, $id, $qr) {
                 if ($valido) {
                     DB::table('fel_archivos')->insert(['venta_id' => $v->id, 'pdf_base64' => base64_encode($pdf), 'created_at' => now(), 'updated_at' => now()]);
                 }
-                $v->update(['uuid' => $uuid, 'xml' => $signed, 'estado' => 'Certificada', 'fel_pdf' => $valido, 'fel_aviso' => $valido ? null : "Tekra no devolvió un PDF válido. Solicítalo con la referencia $id."]);
+                $v->update(['fel_origen' => EntornoFel::origen(), 'fel_qr' => $qr, 'uuid' => $uuid, 'xml' => $signed, 'estado' => 'Certificada', 'fel_pdf' => $valido, 'fel_aviso' => $valido ? null : "Tekra no devolvió un PDF válido. Solicítalo con la referencia $id."]);
             });
         } catch (\Throwable) {
             Notification::make()->danger()->title('Certificación sin confirmar')->body($aviso)->persistent()->send();
 
             return;
         }
-        $notification = Notification::make()->title('Certificación recibida · Sin validez fiscal')->body("UUID $uuid".($valido ? ' · PDF y XML disponibles.' : ' · PDF pendiente. No vuelvas a certificar.'));
+        $notification = Notification::make()->title('Certificación recibida')->body("UUID $uuid".($valido ? ' · PDF y XML disponibles.' : ' · PDF pendiente. No vuelvas a certificar.'));
         ($valido ? $notification->success() : $notification->warning())->persistent()->send();
     }
 
@@ -99,6 +105,9 @@ class CertificarVenta extends TekraDemo
         $v->created_at = now();
         $v->receptor = self::receptor($venta);
         $e = ['nit' => '107346834', 'nombre' => 'TEKRA SOCIEDAD ANONIMA', 'comercial' => 'TEKRA SOCIEDAD ANONIMA', 'establecimiento' => '1', 'direccion' => '19 CALLE 18-48', 'postal' => '01010', 'municipio' => 'GUATEMALA', 'departamento' => 'GUATEMALA', 'prefijo' => $prefijo];
+        if (EntornoFel::real()) {
+            $e = array_replace(EntornoFel::conexion(), ['prefijo' => $prefijo]);
+        }
         $xml = trim(view('fact', ['e' => $e, 'v' => $v, 'fmt' => fn ($n) => number_format($n / 1000000, 6, '.', '')])->render());
         Libro::validar(simplexml_load_string($xml, options: LIBXML_NONET) !== false, 'XML de factura inválido.');
 
