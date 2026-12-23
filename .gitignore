@@ -22,3 +22,13 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+.env.*
+!.env.example
+!.env.*.example
+/database/*.sqlite*
+/storage/app/**
+/storage/framework/**
+/storage/logs/**
+!/storage/**/
+!/storage/**/.gitignore
