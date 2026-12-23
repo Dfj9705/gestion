@@ -25,9 +25,13 @@ class RolResource extends \Filament\Resources\Resource
 
     protected static ?string $navigationGroup = 'Administración';
 
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $navigationIcon = 'heroicon-o-key';
 
     protected static ?string $modelLabel = 'rol';
+
+    protected static ?string $navigationLabel = 'Roles y permisos';
 
     protected static ?string $pluralModelLabel = 'Roles y permisos';
 

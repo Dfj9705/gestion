@@ -25,7 +25,13 @@ class CuentaResource extends \Filament\Resources\Resource
 
     protected static ?string $modelLabel = 'cuenta';
 
+    protected static ?string $navigationLabel = 'Cuentas y bancos';
+
     protected static ?string $pluralModelLabel = 'Cuentas y bancos';
+
+    protected static ?string $navigationGroup = 'Contabilidad';
+
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $navigationIcon = 'heroicon-o-building-library';
 

@@ -26,6 +26,8 @@ class UsuarioResource extends \Filament\Resources\Resource
 
     protected static ?string $navigationGroup = 'Administración';
 
+    protected static ?int $navigationSort = 1;
+
     protected static ?string $navigationIcon = 'heroicon-o-user-group';
 
     protected static ?string $modelLabel = 'usuario';

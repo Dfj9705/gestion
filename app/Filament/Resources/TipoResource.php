@@ -11,9 +11,13 @@ class TipoResource extends Catalogo
 
     protected static ?string $modelLabel = 'tipo';
 
+    protected static ?string $navigationLabel = 'Tipos de producto';
+
     protected static ?string $pluralModelLabel = 'Tipos de producto';
 
     protected static ?string $slug = 'tipos';
+
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $navigationIcon = 'heroicon-o-squares-2x2';
 

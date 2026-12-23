@@ -15,6 +15,8 @@ class MarcaResource extends Catalogo
 
     protected static ?string $slug = 'marcas';
 
+    protected static ?int $navigationSort = 3;
+
     protected static ?string $navigationIcon = 'heroicon-o-tag';
 
     public static function getPages(): array

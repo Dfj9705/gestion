@@ -15,6 +15,8 @@ class CategoriaResource extends Catalogo
 
     protected static ?string $slug = 'categorias';
 
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $navigationIcon = 'heroicon-o-folder';
 
     public static function getPages(): array

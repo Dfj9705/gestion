@@ -7,12 +7,14 @@ use App\Models\Cuenta;
 
 class Reporte
 {
+    public const TIPOS = ['Balance general', 'Resultados', 'Comprobación', 'Diario', 'Mayor', 'Caja', 'Bancos', 'Flujo de efectivo', 'Cambios en patrimonio'];
+
     public function __invoke()
     {
         $d = request()->validate(['desde' => 'nullable|date_format:Y-m-d', 'hasta' => 'required_with:desde|date_format:Y-m-d|after_or_equal:desde', 'tipo' => 'nullable|string', 'cuenta' => 'nullable|integer']);
         $desde = $d['desde'] ?? '1900-01-01';
         $hasta = $d['hasta'] ?? today()->toDateString();
-        $tipos = ['Balance general', 'Resultados', 'Comprobación', 'Diario', 'Mayor', 'Caja', 'Bancos', 'Flujo de efectivo', 'Cambios en patrimonio'];
+        $tipos = self::TIPOS;
         $tipo = $d['tipo'] ?? $tipos[0];
         abort_unless(in_array($tipo, $tipos, true), 422);
         $cuentas = Cuenta::orderBy('codigo')->get()->keyBy('id');

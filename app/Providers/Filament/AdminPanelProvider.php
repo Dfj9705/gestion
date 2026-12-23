@@ -29,6 +29,15 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearchKeyBindings(['ctrl+k', 'command+k'])
             ->globalSearchFieldKeyBindingSuffix()
             ->login()->profile()->brandName('Gestión')
+            ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('17rem')
+            ->maxContentWidth(\Filament\Support\Enums\MaxWidth::Full)
+            ->navigationGroups([
+                'Ventas',
+                'Inventario',
+                'Contabilidad',
+                'Administración',
+            ])
             ->colors([
                 'primary' => Color::Teal,
             ])

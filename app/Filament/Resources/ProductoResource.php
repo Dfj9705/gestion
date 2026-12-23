@@ -37,6 +37,12 @@ class ProductoResource extends \Filament\Resources\Resource
 
     protected static ?string $pluralModelLabel = 'Productos';
 
+    protected static ?string $navigationGroup = 'Inventario';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $navigationLabel = 'Productos';
+
     protected static ?string $navigationIcon = 'heroicon-o-cube';
 
     public static function form(Form $form): Form

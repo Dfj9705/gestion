@@ -27,6 +27,10 @@ class PartidaResource extends \Filament\Resources\Resource
 
     protected static ?string $pluralModelLabel = 'Partidas';
 
+    protected static ?string $navigationGroup = 'Contabilidad';
+
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $navigationIcon = 'heroicon-o-book-open';
 
     public static function form(Form $form): Form

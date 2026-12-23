@@ -37,6 +37,12 @@ class VentaResource extends \Filament\Resources\Resource
 
     protected static ?string $pluralModelLabel = 'Ventas y POS';
 
+    protected static ?string $navigationGroup = 'Ventas';
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $navigationLabel = 'Historial de ventas';
+
     protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
 
     public static function form(Form $form): Form

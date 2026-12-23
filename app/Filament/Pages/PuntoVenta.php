@@ -31,6 +31,8 @@ class PuntoVenta extends Page
 
     protected static ?int $navigationSort = 1;
 
+    protected static ?string $navigationGroup = 'Ventas';
+
     protected static ?string $navigationIcon = 'heroicon-o-computer-desktop';
 
     protected ?string $maxContentWidth = 'full';

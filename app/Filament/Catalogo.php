@@ -17,7 +17,9 @@ abstract class Catalogo extends \Filament\Resources\Resource
 
     protected static string $modulo = 'productos';
 
-    protected static ?string $navigationGroup = 'Catálogos de productos';
+    protected static ?string $navigationGroup = 'Inventario';
+
+    protected static ?string $navigationParentItem = 'Productos';
 
     public static function selector(string $key, string $title, string $model): Select
     {

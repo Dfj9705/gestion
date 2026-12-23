@@ -23,6 +23,10 @@ class ClienteResource extends \Filament\Resources\Resource
 
     protected static ?string $pluralModelLabel = 'Clientes';
 
+    protected static ?string $navigationGroup = 'Ventas';
+
+    protected static ?int $navigationSort = 3;
+
     protected static ?string $navigationIcon = 'heroicon-o-users';
 
     public static function form(Form $form): Form
