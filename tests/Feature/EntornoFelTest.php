@@ -18,7 +18,7 @@ class EntornoFelTest extends TestCase
 
     public function test_produccion_separada()
     {
-        $this->actingAs(User::factory()->create(['role_id' => 1]));
+        $this->actingAs(User::factory()->create()->assignRole(1));
         config(['app.debug' => false, 'tekra_demo.ambiente' => 'produccion', 'tekra.habilitado' => false]);
         $this->assertFalse(CertificarVenta::permitido());
         $this->assertFalse(TekraDemo::permitido());

@@ -9,47 +9,30 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasRoles, Notifiable {
+        hasPermissionTo as private permisoSpatie;
+    }
 
     protected $attributes = ['activo' => true];
 
-    public function role()
+    public function hasPermissionTo($permission, $guardName = null): bool
     {
-        return $this->belongsTo(Role::class);
+        return $this->activo && $this->permisoSpatie($permission, $guardName);
     }
 
     public function permite(string $clave): bool
     {
-        if (! $this->activo || ! $this->role) {
-            return false;
-        }
-        if ($this->role->administrador) {
-            return true;
-        }
-        if (! isset(Role::PERMISOS[$clave])) {
-            return false;
-        }
-        if (in_array($clave, $this->role->permisos, true)) {
-            return true;
-        }
-        if (str_ends_with($clave, '.ver')) {
-            foreach ($this->role->permisos as $p) {
-                if (isset(Role::PERMISOS[$p]) && str_starts_with($p, explode('.', $clave)[0].'.')) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return $this->activo && $this->can($clave);
     }
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return app()->environment(['local', 'testing', 'production']) && $this->activo && $this->role !== null;
+        return app()->environment(['local', 'testing', 'production']) && $this->activo && $this->roles->isNotEmpty();
     }
 
     /**
@@ -58,7 +41,7 @@ class User extends Authenticatable implements FilamentUser
      * @var list<string>
      */
     protected $fillable = [
-        'activo', 'role_id', 'name',
+        'activo', 'name',
         'email',
         'password',
     ];

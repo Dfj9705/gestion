@@ -39,7 +39,8 @@ class UsuarioResource extends \Filament\Resources\Resource
         return $form->schema([
             TextInput::make('name')->label('Nombre')->required()->maxLength(120),
             TextInput::make('email')->label('Correo')->email()->unique(ignoreRecord: true)->required()->maxLength(190),
-            Select::make('role_id')->label('Rol')->options(fn () => Role::pluck('nombre', 'id'))->required()->disabled(fn (?User $record) => $record?->id === auth()->id()),
+            Select::make('roles_asignados')->label('Roles')->multiple()->searchable()->preload()
+                ->options(fn () => Role::where('guard_name', 'web')->pluck('name', 'id'))->minItems(1)->required()->disabled(fn (?User $record) => $record?->id === auth()->id()),
             Toggle::make('activo')->default(true)->disabled(fn (?User $record) => $record?->id === auth()->id()),
             TextInput::make('password')->label('Contraseña')->password()->autocomplete('new-password')->minLength(12)->maxLength(72)->confirmed()->required(fn ($operation) => $operation === 'create')->dehydrated(fn ($state) => filled($state))->helperText('Mínimo 12 caracteres. Al editar deja ambos campos vacíos para conservarla.'),
             TextInput::make('password_confirmation')->label('Confirmar contraseña')->password()->autocomplete('new-password')->dehydrated(false),
@@ -48,22 +49,40 @@ class UsuarioResource extends \Filament\Resources\Resource
 
     public static function table(Table $table): Table
     {
-        return $table->columns([TextColumn::make('name')->label('Nombre')->searchable(), TextColumn::make('email')->label('Correo')->searchable(), TextColumn::make('role.nombre')->label('Rol')->badge(), IconColumn::make('activo')->boolean()])
-            ->filters([SelectFilter::make('role_id')->label('Rol')->options(fn () => Role::pluck('nombre', 'id'))])
+        return $table->columns([TextColumn::make('name')->label('Nombre')->searchable(), TextColumn::make('email')->label('Correo')->searchable(), TextColumn::make('roles.name')->label('Roles')->badge(), IconColumn::make('activo')->boolean()])
+            ->filters([SelectFilter::make('roles')->label('Roles')->relationship('roles', 'name')->multiple()])
             ->headerActions([CreateAction::make()->using(function ($data) {
                 abort_unless(static::canCreate(), 403);
 
-                return User::create($data);
+                return DB::transaction(function () use ($data) {
+                    $user = User::create(collect($data)->except('roles_asignados')->all());
+                    $user->syncRoles(self::rolesSeleccionados($data));
+
+                    return $user;
+                });
             })])
-            ->actions([EditAction::make()->using(function (User $record, array $data) {
+            ->actions([EditAction::make()->mutateRecordDataUsing(function (array $data, User $record) {
+                $data['roles_asignados'] = $record->roles->modelKeys();
+
+                return $data;
+            })->using(function (User $record, array $data) {
                 return DB::transaction(function () use ($record, $data) {
                     $actor = User::lockForUpdate()->findOrFail(auth()->id());
                     abort_unless($actor->permite('usuarios.editar'), 403);
+                    $record = User::lockForUpdate()->findOrFail($record->id);
+                    $cambio = false;
                     if ($actor->is($record)) {
-                        unset($data['activo'],$data['role_id']);
+                        unset($data['activo']);
+                    } else {
+                        $roles = self::rolesSeleccionados($data);
+                        $cambio = ! $record->hasExactRoles($roles);
+                        if ($cambio) {
+                            $record->syncRoles($roles);
+                        }
                     }
+                    unset($data['roles_asignados']);
                     $record->fill($data);
-                    if ($record->isDirty(['password', 'activo', 'role_id'])) {
+                    if ($cambio || $record->isDirty(['password', 'activo'])) {
                         $record->setRememberToken(null);
                         DB::table('sessions')->where('user_id', $record->id)->delete();
                     }
@@ -72,6 +91,15 @@ class UsuarioResource extends \Filament\Resources\Resource
                     return $record;
                 });
             })]);
+    }
+
+    private static function rolesSeleccionados(array $data)
+    {
+        $ids = array_unique($data['roles_asignados'] ?? []);
+        $roles = Role::where('guard_name', 'web')->whereKey($ids)->lockForUpdate()->get();
+        abort_unless($roles->isNotEmpty() && count($ids) === $roles->count(), 422);
+
+        return $roles;
     }
 
     public static function getPages(): array

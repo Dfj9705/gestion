@@ -15,7 +15,7 @@ class CatalogoTest extends TestCase
 
     public function test_clasificacion()
     {
-        $this->actingAs(User::factory()->create(['role_id' => 3]));
+        $this->actingAs(User::factory()->create()->assignRole(3));
         foreach (['Tipo', 'Categoria', 'Marca'] as $nombre) {
             $this->get('/admin/'.strtolower($nombre).'s')->assertOk();
             Livewire::test('App\\Filament\\Resources\\Lista'.$nombre)->callTableAction('create', data: ['nombre' => $nombre.' Demo'])->assertHasNoTableActionErrors();
@@ -26,7 +26,7 @@ class CatalogoTest extends TestCase
         $this->assertEquals(7, $p->stock_minimo);
         $this->get('/admin/productos/'.$p->id)->assertOk()->assertSee('Categoria Demo')->assertSee('Tipo Demo');
         $this->flushSession();
-        $this->actingAs(User::factory()->create(['role_id' => 2]));
+        $this->actingAs(User::factory()->create()->assignRole(2));
         $this->get('/admin/tipos')->assertForbidden();
     }
 }

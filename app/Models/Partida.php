@@ -14,4 +14,9 @@ class Partida extends Model
     {
         return $this->hasMany(Apunte::class);
     }
+
+    public function operacionBancaria()
+    {
+        return $this->hasOne(OperacionBancaria::class);
+    }
 }

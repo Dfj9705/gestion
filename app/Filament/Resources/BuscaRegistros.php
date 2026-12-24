@@ -20,6 +20,7 @@ trait BuscaRegistros
             VentaResource::class => ['id', 'uuid', 'cliente.nombre'],
             PartidaResource::class => ['concepto', 'id'],
             UsuarioResource::class => ['name', 'email'],
+            RolResource::class => ['name'],
             default => ['nombre'],
         };
     }
@@ -29,7 +30,7 @@ trait BuscaRegistros
         return match (static::class) {
             VentaResource::class => "Venta #{$record->id} · {$record->estado_fel}",
             PartidaResource::class => "Partida #{$record->id} · {$record->concepto}",
-            UsuarioResource::class => $record->name,
+            UsuarioResource::class, RolResource::class => $record->name,
             default => $record->nombre,
         };
     }
@@ -57,7 +58,7 @@ trait BuscaRegistros
         }
 
         return static::getUrl('index', [
-            'tableSearch' => static::class === UsuarioResource::class ? $record->email : $record->nombre,
+            'tableSearch' => static::class === UsuarioResource::class ? $record->email : static::getGlobalSearchResultTitle($record),
         ]);
     }
 }

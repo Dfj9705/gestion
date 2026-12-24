@@ -22,7 +22,7 @@ class TableroTest extends TestCase
 
     public function test_importes_y_limites()
     {
-        $this->actingAs(User::factory()->create(['role_id' => 1]));
+        $this->actingAs(User::factory()->create()->assignRole(1));
         $this->get('/admin')->assertOk()->assertSee('Sin ventas registradas hoy.')->assertSee('No hay cobros pendientes.');
         $p = Producto::create(['sku' => 'P1', 'nombre' => 'Prueba baja', 'precio' => 11200, 'stock_minimo' => 3]);
         Producto::create(['sku' => 'P2', 'nombre' => 'Suficiente', 'stock' => 5, 'stock_minimo' => 4, 'precio' => 100]);
@@ -48,10 +48,10 @@ class TableroTest extends TestCase
     public function test_visibilidad()
     {
         $titulos = ['Ventas del día', 'Cuentas por cobrar', 'Saldos de bancos', 'Inventario bajo'];
-        $custom = Role::create(['nombre' => 'Solo clientes', 'permisos' => ['clientes.ver']]);
+        $custom = Role::guardarRol(['name' => 'Solo clientes', 'permisos' => ['clientes.ver']]);
         foreach ([1 => [0, 1, 2, 3], 2 => [0, 1], 3 => [3], 4 => [0, 1, 2], $custom->id => []] as $id => $visibles) {
             $this->flushSession();
-            $this->actingAs(User::factory()->create(['role_id' => $id]));
+            $this->actingAs(User::factory()->create()->assignRole($id));
             $res = $this->get('/admin')->assertOk();
             foreach ($titulos as $i => $t) {
                 in_array($i, $visibles) ? $res->assertSee($t) : $res->assertDontSee($t);

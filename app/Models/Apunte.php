@@ -19,4 +19,9 @@ class Apunte extends Model
     {
         return $this->belongsTo(Cuenta::class);
     }
+
+    public function conciliacion()
+    {
+        return $this->belongsTo(Conciliacion::class);
+    }
 }

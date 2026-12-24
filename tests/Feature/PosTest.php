@@ -24,7 +24,7 @@ class PosTest extends TestCase
 
     public function test_pos()
     {
-        $this->actingAs(User::factory()->create(['role_id' => 2]));
+        $this->actingAs(User::factory()->create()->assignRole(2));
         $this->withoutExceptionHandling();
         $c = Cliente::create(['nombre' => 'Cliente mostrador', 'nit' => 'CF', 'direccion' => 'Ciudad']);
         foreach ([Marca::class, Tipo::class, Categoria::class] as $m) {
@@ -50,17 +50,17 @@ class PosTest extends TestCase
 
     public function test_permisos()
     {
-        $this->actingAs(User::factory()->create(['role_id' => 3]));
+        $this->actingAs(User::factory()->create()->assignRole(3));
         $this->get('/admin/pos')->assertForbidden();
         $this->flushSession();
-        $rol = Role::create(['nombre' => 'Pedido', 'permisos' => ['ventas.crear']]);
-        $this->actingAs(User::factory()->create(['role_id' => $rol->id]));
+        $rol = Role::guardarRol(['name' => 'Pedido', 'permisos' => ['ventas.crear']]);
+        $this->actingAs(User::factory()->create()->assignRole($rol->id));
         $this->get('/admin/pos')->assertOk()->assertDontSee('Cobrar total');
     }
 
     public function test_imagen_y_tienda()
     {
-        $this->actingAs(User::factory()->create(['role_id' => 1]));
+        $this->actingAs(User::factory()->create()->assignRole(1));
         $foto = UploadedFile::fake()->image('prueba.png', 64, 64);
         Livewire::test(ListaProducto::class)->callTableAction('create', data: ['nombre' => 'Ejemplo', 'sku' => 'PR1', 'precio' => 70, 'precio_web' => '88.50', 'imagen' => $foto, 'visible_web' => true, 'slug' => 'producto-ejemplo', 'peso_gramos' => 150])->assertHasNoTableActionErrors();
         $p = Producto::firstOrFail();

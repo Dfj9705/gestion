@@ -37,31 +37,34 @@ class RolResource extends \Filament\Resources\Resource
 
     public static function canDelete(Model $record): bool
     {
-        return auth()->user()?->permite('roles.editar') && ! $record->administrador && ! $record->usuarios()->exists();
+        return auth()->user()?->permite('roles.editar') && ! $record->administrador && ! $record->users()->exists();
     }
 
     public static function form(Form $form): Form
     {
         return $form->schema([
-            TextInput::make('nombre')->required()->maxLength(80)->unique(ignoreRecord: true)->columnSpanFull(),
+            TextInput::make('name')->label('Nombre')->required()->maxLength(80)->unique(ignoreRecord: true)->columnSpanFull(),
             CheckboxList::make('permisos')->label('Permisos')->options(Role::PERMISOS)->columns(2)->columnSpanFull()->required()->bulkToggleable()->helperText('Cada acción incluye la consulta de su módulo. Solo el administrador gestiona usuarios y roles.')->afterStateHydrated(fn ($component, $state) => $component->state($state ?? [])),
         ]);
     }
 
     public static function table(Table $table): Table
     {
-        return $table->columns([TextColumn::make('nombre')->searchable(), TextColumn::make('usuarios_count')->counts('usuarios')->label('Usuarios'), TextColumn::make('alcance')->label('Permisos')->getStateUsing(fn (Role $record) => $record->administrador ? 'Acceso total' : count($record->permisos))])
+        return $table->modifyQueryUsing(fn ($query) => $query->with('permissions'))->columns([TextColumn::make('name')->label('Nombre')->searchable(), TextColumn::make('users_count')->counts('users')->label('Usuarios'), TextColumn::make('alcance')->label('Permisos')->getStateUsing(fn (Role $record) => $record->administrador ? 'Acceso total' : $record->permissions->count())])
             ->headerActions([CreateAction::make()->using(function ($data) {
                 abort_unless(static::canCreate(), 403);
 
-                return Role::create($data);
+                return Role::guardarRol($data);
             })])
-            ->actions([EditAction::make()->visible(fn (Role $record) => ! $record->administrador)->using(function (Role $record, array $data) {
-                abort_unless(static::canEdit($record) && ! $record->administrador, 403);
-                $record->update($data);
+            ->actions([EditAction::make()->mutateRecordDataUsing(function (array $data, Role $record) {
+                $data['permisos'] = $record->permissions()->pluck('name')->all();
 
-                return $record;
-            }), DeleteAction::make()->authorize(fn (Role $record) => auth()->user()->permite('roles.editar') && ! $record->administrador && ! $record->usuarios()->exists())]);
+                return $data;
+            })->visible(fn (Role $record) => ! $record->administrador)->using(function (Role $record, array $data) {
+                abort_unless(static::canEdit($record) && ! $record->administrador, 403);
+
+                return Role::guardarRol($data, $record);
+            }), DeleteAction::make()->authorize(fn (Role $record) => auth()->user()->permite('roles.editar') && ! $record->administrador && ! $record->users()->exists())]);
     }
 
     public static function getPages(): array

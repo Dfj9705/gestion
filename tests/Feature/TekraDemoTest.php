@@ -15,9 +15,9 @@ class TekraDemoTest extends TestCase
     public function test_demo()
     {
         config(['tekra_demo' => ['ambiente' => 'desarrollo', 'url' => TekraDemo::URL, 'wsdl' => TekraDemo::URL.'?wsdl', 'usuario' => 'test', 'clave' => 'test', 'cliente' => 1, 'contrato' => 2, 'ip' => '127.0.0.1']]);
-        $this->actingAs(User::factory()->create(['role_id' => 2]));
+        $this->actingAs(User::factory()->create()->assignRole(2));
         $this->assertFalse(TekraDemo::permitido());
-        $this->actingAs(User::factory()->create(['role_id' => 1]));
+        $this->actingAs(User::factory()->create()->assignRole(1));
         $this->get('/admin/ventas')->assertOk()->assertSee('Probar Tekra');
         $demo = new class extends TekraDemo
         {

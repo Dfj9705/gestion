@@ -4,6 +4,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 Artisan::command('inspire', function () {
@@ -18,7 +19,7 @@ Artisan::command('demo:iniciar', function () {
         return;
     }
     $password = Str::random(18);
-    User::create(['role_id' => Role::where('administrador', true)->firstOrFail()->id, 'name' => 'Administrador', 'email' => $email, 'password' => $password]);
+    DB::transaction(fn () => User::create(['name' => 'Administrador', 'email' => $email, 'password' => $password])->assignRole(Role::where('administrador', true)->firstOrFail()));
     $this->line($password);
 });
 
@@ -37,6 +38,6 @@ Artisan::command('gestion:administrador', function () {
 
         return 1;
     }
-    User::create(['role_id' => Role::where('administrador', true)->firstOrFail()->id, 'name' => $nombre, 'email' => $correo, 'password' => $clave]);
+    DB::transaction(fn () => User::create(['name' => $nombre, 'email' => $correo, 'password' => $clave])->assignRole(Role::where('administrador', true)->firstOrFail()));
     $this->info('Administrador creado.');
 });

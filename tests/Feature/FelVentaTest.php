@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\CertificarVenta;
 use App\CodigoFactura;
+use App\Filament\Pages\Comprobante;
 use App\Filament\Resources\ListaVenta;
 use App\Models\Cliente;
 use App\Models\Producto;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +24,7 @@ class FelVentaTest extends TestCase
     private function preparar()
     {
         config(['tekra_demo' => ['url' => CertificarVenta::URL, 'wsdl' => CertificarVenta::URL.'?wsdl', 'ip' => '127.0.0.1', 'ambiente' => 'desarrollo', 'usuario' => 'test', 'clave' => 'test', 'cliente' => 1, 'contrato' => 2]]);
-        $this->actingAs(User::factory()->create(['role_id' => 1]));
+        $this->actingAs(User::factory()->create()->assignRole(1));
         $c = Cliente::create(['nombre' => 'PRIVADO', 'nit' => '12345', 'direccion' => 'PRIVADA']);
         $p = Producto::create(['nombre' => 'Prueba & muestra', 'sku' => 'FEL', 'precio' => 11200]);
         $v = $c->ventas()->create(['receptor' => $c->only('nombre', 'nit', 'direccion'), 'total' => 22400, 'saldo' => 22400, 'iva' => 2400, 'estado' => 'XML local', 'xml' => '<local/>']);
@@ -61,7 +63,7 @@ class FelVentaTest extends TestCase
     {
         [$v, $mock] = $this->preparar();
         $this->get("/factura/$v->id/termica")->assertNotFound();
-        Livewire::test(\App\Filament\Pages\Comprobante::class, ['venta' => $v->id])
+        Livewire::test(Comprobante::class, ['venta' => $v->id])
             ->assertActionVisible('emitir')->assertActionHidden('termica')
             ->callAction('emitir')->assertHasNoActionErrors()
             ->assertActionHidden('emitir')->assertActionVisible('termica');
@@ -73,13 +75,13 @@ class FelVentaTest extends TestCase
     {
         [$v, $mock] = $this->preparar();
         $usuario = auth()->user();
-        $rol = \App\Models\Role::create(['nombre' => 'Consulta de comprobantes', 'permisos' => ['ventas.ver']]);
-        $usuario->update(['role_id' => $rol->id]);
+        $rol = Role::guardarRol(['name' => 'Consulta de comprobantes', 'permisos' => ['ventas.ver']]);
+        $usuario->syncRoles([$rol]);
         $usuario->refresh();
-        Livewire::test(\App\Filament\Pages\Comprobante::class, ['venta' => $v->id])
+        Livewire::test(Comprobante::class, ['venta' => $v->id])
             ->assertActionHidden('emitir');
         $this->assertSame(0, $mock->calls);
-        $rol->update(['permisos' => []]);
+        $rol->syncPermissions([]);
         $usuario->refresh();
         $this->get("/factura/$v->id/termica")->assertForbidden();
     }
@@ -111,7 +113,7 @@ class FelVentaTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $pdf->getContent());
         $this->assertGreaterThan(5000, strlen($pdf->getContent()));
         $this->flushSession();
-        $this->actingAs(User::factory()->create(['role_id' => 3]));
+        $this->actingAs(User::factory()->create()->assignRole(3));
         $this->get('/factura/1')->assertForbidden();
         $this->get('/pdf/1')->assertForbidden();
         $this->get('/xml/1')->assertForbidden();

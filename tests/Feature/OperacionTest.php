@@ -22,7 +22,7 @@ class OperacionTest extends TestCase
 
     public function test_ciclo()
     {
-        $this->withoutExceptionHandling()->actingAs(User::factory()->create(['role_id' => 1]));
+        $this->withoutExceptionHandling()->actingAs(User::factory()->create()->assignRole(1));
         $p = Producto::create(['nombre' => 'A & B', 'sku' => 'T', 'precio' => 11200]);
         $c = Cliente::create(['nombre' => 'Cliente', 'nit' => 'CF', 'direccion' => 'Ciudad']);
         Libro::mover($p->id, 5, 'Compra', 50);

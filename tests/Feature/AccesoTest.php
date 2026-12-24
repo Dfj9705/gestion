@@ -18,17 +18,17 @@ class AccesoTest extends TestCase
 
     public function test_control()
     {
-        $admin = User::factory()->create(['role_id' => 1]);
+        $admin = User::factory()->create()->assignRole(1);
         $this->actingAs($admin);
         $this->get('/admin/usuarios')->assertOk();
         $this->get('/admin/roles')->assertOk();
-        Livewire::test(ListaRol::class)->callTableAction('create', data: ['nombre' => 'Consulta', 'permisos' => ['ventas.ver']])->assertHasNoTableActionErrors();
-        $rol = Role::whereNombre('Consulta')->firstOrFail();
-        $data = ['name' => 'Prueba', 'email' => 'prueba@example.com', 'password' => 'localSoloTest123', 'password_confirmation' => 'localSoloTest123', 'activo' => true, 'role_id' => $rol->id];
+        Livewire::test(ListaRol::class)->callTableAction('create', data: ['name' => 'Consulta', 'permisos' => ['ventas.ver']])->assertHasNoTableActionErrors();
+        $rol = Role::whereName('Consulta')->firstOrFail();
+        $data = ['name' => 'Prueba', 'email' => 'prueba@example.com', 'password' => 'localSoloTest123', 'password_confirmation' => 'localSoloTest123', 'activo' => true, 'roles_asignados' => [$rol->id]];
         Livewire::test(ListaUsuario::class)->callTableAction('create', data: $data)->assertHasNoTableActionErrors();
         $u = User::whereEmail($data['email'])->firstOrFail();
         $this->assertTrue(Hash::check($data['password'], $u->password));
-        Livewire::test(ListaUsuario::class)->callTableAction('edit', $u, data: ['name' => 'Actualizado', 'email' => $u->email, 'role_id' => $rol->id, 'activo' => true, 'password' => '', 'password_confirmation' => ''])->assertHasNoTableActionErrors();
+        Livewire::test(ListaUsuario::class)->callTableAction('edit', $u, data: ['name' => 'Actualizado', 'email' => $u->email, 'roles_asignados' => [$rol->id], 'activo' => true, 'password' => '', 'password_confirmation' => ''])->assertHasNoTableActionErrors();
         $this->assertSame('Actualizado', $u->fresh()->name);
         $this->assertSame($u->password, $u->fresh()->password);
         Livewire::test(ListaRol::class)->assertTableActionHidden('delete', $rol)->assertTableActionHidden('edit', Role::find(1));

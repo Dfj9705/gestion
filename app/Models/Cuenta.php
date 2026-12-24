@@ -19,4 +19,9 @@ class Cuenta extends Model
     {
         return $this->hasMany(Apunte::class);
     }
+
+    public function conciliaciones()
+    {
+        return $this->hasMany(Conciliacion::class);
+    }
 }

@@ -1,15 +1,29 @@
 <?php
 
 use App\FacturaPdf;
+use App\Http\Controllers\ReportePdfController;
+use App\Models\Partida;
 use App\Models\Venta;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/', function () {
     return view('welcome');
 });
 Route::middleware('auth')->group(function () {
-    Route::get('/reportes/pdf', \App\Http\Controllers\ReportePdfController::class)->name('reportes.pdf');
+    Route::get('/bancos/soporte/{partida}', function (Partida $partida) {
+        abort_unless(auth()->user()->permite('cuentas.ver'), 403);
+        $archivo = $partida->operacionBancaria?->archivo;
+        $disk = Storage::disk('local');
+        abort_unless($archivo && $disk->exists($archivo), 404);
+
+        return $disk->download($archivo, 'Comprobante-'.$partida->id.'.'.pathinfo($archivo, PATHINFO_EXTENSION), [
+            'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+        ]);
+    })->name('bancos.soporte');
+
+    Route::get('/reportes/pdf', ReportePdfController::class)->name('reportes.pdf');
 
     Route::get('/reportes', function () {
         abort_unless(auth()->user()->permite('reportes.ver'), 403);

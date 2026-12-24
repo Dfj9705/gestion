@@ -27,7 +27,7 @@ class AnulacionTest extends TestCase
     private function preparar()
     {
         config(['tekra_demo' => ['url' => CertificarVenta::URL, 'wsdl' => CertificarVenta::URL.'?wsdl', 'ip' => '127.0.0.1', 'ambiente' => 'desarrollo', 'usuario' => 'test', 'clave' => 'test', 'cliente' => 1, 'contrato' => 2]]);
-        $this->actingAs(User::factory()->create(['role_id' => 1]));
+        $this->actingAs(User::factory()->create()->assignRole(1));
         $c = Cliente::create(['nombre' => 'Ejemplo', 'nit' => 'CF', 'direccion' => 'Ciudad']);
         $p = Producto::create(['nombre' => 'Prueba', 'sku' => 'P1', 'precio' => 11200]);
         Libro::mover($p->id, 4, 'Compra', 10);
@@ -126,10 +126,10 @@ class AnulacionTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $pdf->getContent());
         $this->get('/anulacion/1/original')->assertOk()->assertContent("%PDF-1.4\n%%EOF");
         $this->flushSession();
-        $this->actingAs(User::factory()->create(['role_id' => 3]));
+        $this->actingAs(User::factory()->create()->assignRole(3));
         $this->get('/anulacion/1/pdf')->assertForbidden();
         $this->flushSession();
-        $this->actingAs(User::factory()->create(['role_id' => 1]));
+        $this->actingAs(User::factory()->create()->assignRole(1));
         $this->get('/admin/ventas/1')->assertOk()->assertSee('Error & duplicidad');
         $this->get('/admin/comprobante/1')->assertOk()->assertSee('FACTURA ANULADA');
         $this->get('/admin')->assertOk()->assertSee('Sin ventas registradas hoy.');
@@ -177,7 +177,7 @@ class AnulacionTest extends TestCase
         [$s,$v] = $this->preparar();
         Livewire::test(ListaVenta::class)->callTableAction('anular', $v, data: ['motivo' => ''])->assertHasTableActionErrors(['motivo' => 'required']);
         $this->flushSession();
-        $this->actingAs(User::factory()->create(['role_id' => 2]));
+        $this->actingAs(User::factory()->create()->assignRole(2));
         Livewire::test(ListaVenta::class)->assertTableActionHidden('anular', $v);
         $this->assertSame(0, $s->veces);
         $this->expectException(HttpException::class);
