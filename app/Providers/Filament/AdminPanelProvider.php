@@ -28,7 +28,7 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(\App\Filament\BusquedaGlobal::class)
             ->globalSearchKeyBindings(['ctrl+k', 'command+k'])
             ->globalSearchFieldKeyBindingSuffix()
-            ->login()->profile()->brandName('Gestión')
+            ->login()->profile()->brandName(env('APP_NAME', 'Gestión'))
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('17rem')
             ->maxContentWidth(\Filament\Support\Enums\MaxWidth::Full)
@@ -39,7 +39,7 @@ class AdminPanelProvider extends PanelProvider
                 'Administración',
             ])
             ->colors([
-                'primary' => Color::Teal,
+                'primary' => Color::Stone,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
